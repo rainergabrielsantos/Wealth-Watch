@@ -1,8 +1,18 @@
-import { TrendingUp, TrendingDown, DollarSign, ShoppingCart, Utensils, Car, Home as HomeIcon } from "lucide-react";
+import { TrendingUp, TrendingDown, DollarSign, ShoppingCart, Utensils, Car, Home as HomeIcon, LineChart as LineChartIcon, PieChart as PieChartIcon } from "lucide-react";
 import { Card } from "../components/ui/card";
-import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LineChart, Line } from "recharts";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 
 const healthScore = 78;
+
+const netWorthData = [
+  { month: "Jan", netWorth: 45000, assets: 60000, liabilities: 15000 },
+  { month: "Feb", netWorth: 47200, assets: 61500, liabilities: 14300 },
+  { month: "Mar", netWorth: 48500, assets: 62000, liabilities: 13500 },
+  { month: "Apr", netWorth: 51000, assets: 64000, liabilities: 13000 },
+  { month: "May", netWorth: 53500, assets: 66000, liabilities: 12500 },
+  { month: "Jun", netWorth: 56200, assets: 68000, liabilities: 11800 },
+];
 
 const spendingData = [
   { category: "Housing", spent: 1200, budget: 1500 },
@@ -10,6 +20,12 @@ const spendingData = [
   { category: "Transport", spent: 320, budget: 400 },
   { category: "Shopping", spent: 450, budget: 300 },
   { category: "Utilities", spent: 180, budget: 200 },
+];
+
+const breakdownData = [
+  { name: "Needs (50%)", value: 1700, color: "#10B981" },
+  { name: "Wants (30%)", value: 1030, color: "#F59E0B" },
+  { name: "Savings (20%)", value: 500, color: "#3B82F6" },
 ];
 
 const recentActivity = [
@@ -26,13 +42,11 @@ export function Dashboard() {
     { name: "Remaining", value: 100 - healthScore },
   ];
 
-  const COLORS = ["#10B981", "#E2E8F0"];
-
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-6 space-y-6 pb-24">
       {/* Header */}
       <div className="space-y-1">
-        <h1 className="text-3xl text-primary">WealthGuard</h1>
+        <h1 className="text-3xl text-primary">WealthWatch</h1>
         <p className="text-muted-foreground">Your financial overview</p>
       </div>
 
@@ -74,11 +88,102 @@ export function Dashboard() {
                 <span className="text-sm">Good standing</span>
               </div>
               <p className="text-xs text-white/80">
-                You're doing great! Keep up the momentum with your savings goals.
+                You're doing great! Keep up the momentum with your savings goals. Your net worth grew by 4.8% this month.
               </p>
             </div>
           </div>
         </div>
+      </Card>
+
+      {/* Net Worth & Analytics Tabs */}
+      <Card className="p-6 rounded-2xl shadow-md">
+        <Tabs defaultValue="networth" className="space-y-4">
+          <TabsList className="grid w-full grid-cols-2 rounded-2xl">
+            <TabsTrigger value="networth" className="rounded-2xl">
+              <LineChartIcon className="w-4 h-4 mr-2" /> Net Worth
+            </TabsTrigger>
+            <TabsTrigger value="breakdown" className="rounded-2xl">
+              <PieChartIcon className="w-4 h-4 mr-2" /> 50/30/20 Rule
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="networth" className="space-y-4">
+            <div className="flex items-center justify-between mb-2">
+              <div>
+                <p className="text-xs text-muted-foreground">Total Net Worth</p>
+                <p className="text-2xl text-primary font-medium">$56,200</p>
+              </div>
+              <div className="text-right">
+                <p className="text-xs text-muted-foreground">6-Month Growth</p>
+                <p className="text-sm text-accent font-medium">+24.8%</p>
+              </div>
+            </div>
+            <ResponsiveContainer width="100%" height={250}>
+              <LineChart data={netWorthData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+                <YAxis tick={{ fontSize: 12 }} width={55} />
+                <Tooltip 
+                  contentStyle={{ 
+                    backgroundColor: '#ffffff', 
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '12px',
+                    padding: '8px'
+                  }}
+                  formatter={(value: number) => `$${value.toLocaleString()}`}
+                />
+                <Legend />
+                <Line type="monotone" dataKey="netWorth" name="Net Worth" stroke="#10B981" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+                <Line type="monotone" dataKey="assets" name="Assets" stroke="#3B82F6" strokeWidth={2} strokeDasharray="5 5" />
+                <Line type="monotone" dataKey="liabilities" name="Liabilities" stroke="#EF4444" strokeWidth={2} strokeDasharray="5 5" />
+              </LineChart>
+            </ResponsiveContainer>
+          </TabsContent>
+
+          <TabsContent value="breakdown" className="space-y-4">
+            <div className="text-sm text-muted-foreground mb-4">
+              Analyzing your spending against the recommended 50% Needs, 30% Wants, 20% Savings rule.
+            </div>
+            <div className="flex items-center justify-center h-[250px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={breakdownData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={80}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {breakdownData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(value: number) => `$${value}`} />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="grid grid-cols-3 gap-2 mt-4 text-center">
+              <div className="p-2 rounded-xl bg-muted/30">
+                <p className="text-xs text-muted-foreground">Needs</p>
+                <p className="text-sm text-accent font-medium">52%</p>
+              </div>
+              <div className="p-2 rounded-xl bg-muted/30">
+                <p className="text-xs text-muted-foreground">Wants</p>
+                <p className="text-sm text-yellow-600 font-medium">32%</p>
+              </div>
+              <div className="p-2 rounded-xl bg-muted/30">
+                <p className="text-xs text-muted-foreground">Savings</p>
+                <p className="text-sm text-blue-500 font-medium">16%</p>
+              </div>
+            </div>
+            <div className="p-3 bg-muted/30 rounded-xl mt-2">
+              <p className="text-xs text-foreground">💡 You're slightly under on savings (16% vs 20%). Try reducing Wants by $150 to hit your goal!</p>
+            </div>
+          </TabsContent>
+        </Tabs>
       </Card>
 
       {/* Spending vs Budget */}

@@ -2,74 +2,34 @@ import { useState } from "react";
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
-import { AlertTriangle, TrendingUp, Coffee, ShoppingBag, Sparkles, Send } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+import { Progress } from "../components/ui/progress";
+import { AlertTriangle, TrendingUp, Coffee, ShoppingBag, Sparkles, Send, CreditCard, Target, Loader2 } from "lucide-react";
+import { getCreditCardOptimizationAdvice, getLoanBudgetPlan, CreditCardProfile } from "../utils/mockAiAgent";
 
-const spendingAnomalies = [
-  {
-    id: 1,
-    icon: Coffee,
-    category: "Coffee & Cafes",
-    message: "You spent 15% more on coffee this month",
-    detail: "$127 vs $110 average",
-    severity: "warning",
-    aiAdvice: "Consider making coffee at home 2-3 times per week. This could save you $40-60 monthly, or $480-720 annually!",
-  },
-  {
-    id: 2,
-    icon: ShoppingBag,
-    category: "Online Shopping",
-    message: "Shopping increased by 42% this month",
-    detail: "$456 vs $321 average",
-    severity: "alert",
-    aiAdvice: "Your online shopping is trending up. Try the 24-hour rule: wait 24 hours before making non-essential purchases to reduce impulse buying.",
-  },
-  {
-    id: 3,
-    icon: TrendingUp,
-    category: "Subscriptions",
-    message: "Great job! You saved on subscriptions",
-    detail: "Canceled 2 unused services",
-    severity: "success",
-    aiAdvice: "Excellent work canceling unused subscriptions! You're now saving $29/month. Keep reviewing your subscriptions quarterly.",
-  },
-  {
-    id: 4,
-    icon: AlertTriangle,
-    category: "Dining Out",
-    message: "Dining expenses are 28% above budget",
-    detail: "$384 vs $300 budget",
-    severity: "alert",
-    aiAdvice: "You're over budget on dining. Try meal prepping on Sundays and setting a weekly dining-out limit of $75 to stay on track.",
-  },
-];
-
-const aiInsights = [
-  {
-    id: 1,
-    type: "tip",
-    message: "Based on your spending patterns, you could save an extra $245/month by:",
-    suggestions: [
-      "Reducing coffee shop visits by 50% ($40 saved)",
-      "Setting a strict dining budget ($84 saved)",
-      "Using cashback credit cards for groceries ($32 saved)",
-      "Negotiating lower insurance rates ($89 saved)",
-    ],
-  },
+const myCards: CreditCardProfile[] = [
+  { name: "Sapphire Reserve", balance: 1200, limit: 15000, apr: 19.2 },
+  { name: "Amex Gold", balance: 4500, limit: 5000, apr: 24.5 },
+  { name: "Citi Double Cash", balance: 800, limit: 10000, apr: 15.0 },
 ];
 
 export function StatementAdvisor() {
-  const [selectedAnomaly, setSelectedAnomaly] = useState<number | null>(null);
   const [chatMessage, setChatMessage] = useState("");
   const [chatHistory, setChatHistory] = useState<Array<{ role: "user" | "ai"; message: string }>>([
     {
       role: "ai",
-      message: "Hi! I'm your AI financial advisor. I've analyzed your spending and found some interesting patterns. How can I help you today?",
+      message: "Hi! I'm your AI financial advisor. How can I help you today?",
     },
   ]);
 
-  const handleAskAI = (anomalyId: number) => {
-    setSelectedAnomaly(anomalyId === selectedAnomaly ? null : anomalyId);
-  };
+  // Credit Card AI State
+  const [isAnalyzingCredit, setIsAnalyzingCredit] = useState(false);
+  const [creditAdvice, setCreditAdvice] = useState<string | null>(null);
+
+  // Loan Planner State
+  const [goalName, setGoalName] = useState("");
+  const [isPlanningGoal, setIsPlanningGoal] = useState(false);
+  const [goalPlan, setGoalPlan] = useState<string | null>(null);
 
   const handleSendMessage = () => {
     if (!chatMessage.trim()) return;
@@ -79,174 +39,182 @@ export function StatementAdvisor() {
       { role: "user", message: chatMessage },
       {
         role: "ai",
-        message: "Based on your spending patterns, I recommend creating a dedicated budget category for that expense. Would you like me to help you set that up?",
+        message: "That's a great question! Based on your spending patterns, I recommend creating a dedicated budget category for that expense. Let's start tracking it this month.",
       },
     ]);
     setChatMessage("");
+  };
+
+  const handleAnalyzeCredit = async () => {
+    setIsAnalyzingCredit(true);
+    setCreditAdvice(null);
+    const advice = await getCreditCardOptimizationAdvice(myCards);
+    setCreditAdvice(advice);
+    setIsAnalyzingCredit(false);
+  };
+
+  const handlePlanGoal = async () => {
+    if (!goalName) return;
+    setIsPlanningGoal(true);
+    setGoalPlan(null);
+    // Mock user income and savings
+    const plan = await getLoanBudgetPlan(goalName, 6500, 12000);
+    setGoalPlan(plan);
+    setIsPlanningGoal(false);
   };
 
   return (
     <div className="p-6 space-y-6 pb-24">
       {/* Header */}
       <div className="space-y-1">
-        <h1 className="text-3xl text-primary">Statement Advisor</h1>
-        <p className="text-muted-foreground">AI-powered spending insights</p>
+        <h1 className="text-3xl text-primary flex items-center gap-2">
+          <Sparkles className="w-8 h-8 text-accent" /> AI Advisor
+        </h1>
+        <p className="text-muted-foreground">Smart insights and planning</p>
       </div>
 
-      {/* AI Insights Summary */}
-      <Card className="p-6 rounded-2xl shadow-md bg-gradient-to-br from-accent/10 to-accent/5 border border-accent/20">
-        <div className="flex items-start gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-accent/20 flex items-center justify-center flex-shrink-0">
-            <Sparkles className="w-6 h-6 text-accent" />
-          </div>
-          <div className="space-y-3 flex-1">
-            <h3 className="text-primary">AI Savings Opportunity</h3>
-            <p className="text-sm text-foreground">
-              {aiInsights[0].message}
-            </p>
-            <ul className="space-y-2">
-              {aiInsights[0].suggestions.map((suggestion, index) => (
-                <li key={index} className="flex items-start gap-2 text-sm">
-                  <span className="text-accent mt-0.5">•</span>
-                  <span className="text-foreground">{suggestion}</span>
-                </li>
-              ))}
-            </ul>
-            <Button className="w-full rounded-2xl bg-accent hover:bg-accent/90 mt-3">
-              Create Savings Plan
-            </Button>
-          </div>
-        </div>
-      </Card>
+      <Tabs defaultValue="credit" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-3 rounded-2xl">
+          <TabsTrigger value="credit" className="rounded-2xl">Credit Cards</TabsTrigger>
+          <TabsTrigger value="goals" className="rounded-2xl">Goal Planner</TabsTrigger>
+          <TabsTrigger value="chat" className="rounded-2xl">Ask AI</TabsTrigger>
+        </TabsList>
 
-      {/* Spending Anomalies */}
-      <div className="space-y-3">
-        <h3 className="text-primary">Spending Anomalies</h3>
-        {spendingAnomalies.map((anomaly) => {
-          const Icon = anomaly.icon;
-          const isExpanded = selectedAnomaly === anomaly.id;
-
-          return (
-            <Card
-              key={anomaly.id}
-              className={`rounded-2xl shadow-md overflow-hidden transition-all ${
-                anomaly.severity === "alert"
-                  ? "border-destructive/30"
-                  : anomaly.severity === "warning"
-                  ? "border-secondary/30"
-                  : "border-accent/30"
-              }`}
-            >
-              <div className="p-5">
-                <div className="flex items-start gap-4">
-                  <div
-                    className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${
-                      anomaly.severity === "alert"
-                        ? "bg-destructive/10"
-                        : anomaly.severity === "warning"
-                        ? "bg-secondary/10"
-                        : "bg-accent/10"
-                    }`}
-                  >
-                    <Icon
-                      className={`w-6 h-6 ${
-                        anomaly.severity === "alert"
-                          ? "text-destructive"
-                          : anomaly.severity === "warning"
-                          ? "text-secondary"
-                          : "text-accent"
-                      }`}
-                    />
-                  </div>
-                  <div className="flex-1 space-y-2">
-                    <div>
-                      <h4 className="text-sm text-foreground">{anomaly.category}</h4>
-                      <p className="text-sm text-muted-foreground mt-1">{anomaly.message}</p>
-                      <p className="text-xs text-muted-foreground mt-1">{anomaly.detail}</p>
+        {/* Credit Card Optimization Tab */}
+        <TabsContent value="credit" className="space-y-4">
+          <Card className="p-6 rounded-2xl shadow-md">
+            <h3 className="mb-4 text-primary flex items-center gap-2">
+              <CreditCard className="w-5 h-5 text-accent" /> Your Credit Profile
+            </h3>
+            <div className="space-y-4">
+              {myCards.map((card, idx) => {
+                const utilization = (card.balance / card.limit) * 100;
+                const isHigh = utilization > 30;
+                return (
+                  <div key={idx} className="p-4 rounded-2xl bg-muted/30 space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="font-medium text-sm">{card.name}</span>
+                      <span className="text-xs text-muted-foreground">{card.apr}% APR</span>
                     </div>
-                    <Button
-                      onClick={() => handleAskAI(anomaly.id)}
-                      variant="outline"
-                      size="sm"
-                      className="rounded-2xl mt-2"
-                    >
-                      <Sparkles className="w-4 h-4 mr-2" />
-                      {isExpanded ? "Hide" : "Ask AI"}
-                    </Button>
+                    <div className="flex justify-between items-center text-xs">
+                      <span>${card.balance.toLocaleString()} / ${card.limit.toLocaleString()}</span>
+                      <span className={isHigh ? "text-destructive font-bold" : "text-accent"}>
+                        {utilization.toFixed(1)}% Util
+                      </span>
+                    </div>
+                    <Progress value={utilization} className={`h-2 ${isHigh ? "[&>div]:bg-destructive" : "[&>div]:bg-accent"}`} />
+                  </div>
+                );
+              })}
+            </div>
+            
+            <div className="mt-6">
+              <Button 
+                onClick={handleAnalyzeCredit} 
+                disabled={isAnalyzingCredit}
+                className="w-full rounded-2xl bg-primary"
+              >
+                {isAnalyzingCredit ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Sparkles className="w-4 h-4 mr-2" />}
+                {isAnalyzingCredit ? "Analyzing Profile..." : "AI Optimization Scan"}
+              </Button>
+            </div>
+
+            {creditAdvice && (
+              <div className="mt-4 p-4 rounded-2xl bg-accent/10 border border-accent/20 animate-in fade-in slide-in-from-bottom-2">
+                <div className="flex items-start gap-3">
+                  <Sparkles className="w-5 h-5 text-accent mt-0.5" />
+                  <p className="text-sm text-foreground leading-relaxed">{creditAdvice}</p>
+                </div>
+              </div>
+            )}
+          </Card>
+        </TabsContent>
+
+        {/* Goal Planner Tab */}
+        <TabsContent value="goals" className="space-y-4">
+          <Card className="p-6 rounded-2xl shadow-md">
+            <h3 className="mb-4 text-primary flex items-center gap-2">
+              <Target className="w-5 h-5 text-primary" /> AI Goal Planner
+            </h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Describe a major future purchase (e.g., "Buy a $30k car in 2 years"). The AI will analyze your cash flow and build a custom savings/loan strategy.
+            </p>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Input 
+                  placeholder="e.g. Save $50,000 for a house downpayment in 3 years"
+                  value={goalName}
+                  onChange={(e) => setGoalName(e.target.value)}
+                  className="rounded-2xl"
+                />
+              </div>
+              <Button 
+                onClick={handlePlanGoal} 
+                disabled={isPlanningGoal || !goalName}
+                className="w-full rounded-2xl bg-primary"
+              >
+                {isPlanningGoal ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Target className="w-4 h-4 mr-2" />}
+                {isPlanningGoal ? "Running Simulations..." : "Generate Plan"}
+              </Button>
+            </div>
+
+            {goalPlan && (
+              <div className="mt-6 p-5 rounded-2xl bg-muted/40 border border-border animate-in fade-in slide-in-from-bottom-2">
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                    <Sparkles className="w-4 h-4 text-primary" />
+                  </div>
+                  <div className="space-y-2">
+                    {goalPlan.split('\n').map((line, idx) => (
+                      <p key={idx} className="text-sm text-foreground">{line}</p>
+                    ))}
                   </div>
                 </div>
+              </div>
+            )}
+          </Card>
+        </TabsContent>
 
-                {isExpanded && (
-                  <div className="mt-4 p-4 rounded-2xl bg-muted/50 border-l-4 border-accent">
-                    <div className="flex items-start gap-2">
-                      <Sparkles className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
-                      <div className="space-y-2">
-                        <p className="text-xs text-muted-foreground">AI Recommendation</p>
-                        <p className="text-sm text-foreground">{anomaly.aiAdvice}</p>
-                      </div>
-                    </div>
+        {/* General AI Chat Tab */}
+        <TabsContent value="chat" className="space-y-4">
+          <Card className="p-6 rounded-2xl shadow-md flex flex-col h-[60vh]">
+            <div className="flex-1 overflow-y-auto space-y-4 mb-4 pr-2">
+              {chatHistory.map((chat, index) => (
+                <div
+                  key={index}
+                  className={`flex ${chat.role === "user" ? "justify-end" : "justify-start"}`}
+                >
+                  <div
+                    className={`max-w-[85%] p-4 rounded-2xl ${
+                      chat.role === "user"
+                        ? "bg-primary text-white rounded-br-sm"
+                        : "bg-muted/50 text-foreground rounded-bl-sm"
+                    }`}
+                  >
+                    <p className="text-sm leading-relaxed">{chat.message}</p>
                   </div>
-                )}
-              </div>
-            </Card>
-          );
-        })}
-      </div>
-
-      {/* AI Chat Interface */}
-      <Card className="p-6 rounded-2xl shadow-md">
-        <div className="flex items-center gap-2 mb-4">
-          <Sparkles className="w-5 h-5 text-accent" />
-          <h3 className="text-primary">Chat with AI Advisor</h3>
-        </div>
-
-        <div className="space-y-4 mb-4 max-h-80 overflow-y-auto">
-          {chatHistory.map((chat, index) => (
-            <div
-              key={index}
-              className={`flex ${chat.role === "user" ? "justify-end" : "justify-start"}`}
-            >
-              <div
-                className={`max-w-[80%] p-4 rounded-2xl ${
-                  chat.role === "user"
-                    ? "bg-primary text-white rounded-br-sm"
-                    : "bg-muted/50 text-foreground rounded-bl-sm"
-                }`}
-              >
-                <p className="text-sm">{chat.message}</p>
-              </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
 
-        <div className="flex gap-2">
-          <Input
-            value={chatMessage}
-            onChange={(e) => setChatMessage(e.target.value)}
-            onKeyPress={(e) => e.key === "Enter" && handleSendMessage()}
-            placeholder="Ask me anything about your finances..."
-            className="rounded-2xl flex-1"
-          />
-          <Button
-            onClick={handleSendMessage}
-            className="rounded-2xl bg-accent hover:bg-accent/90 px-4"
-          >
-            <Send className="w-5 h-5" />
-          </Button>
-        </div>
-      </Card>
-
-      {/* Quick Actions */}
-      <div className="grid grid-cols-2 gap-3">
-        <Button variant="outline" className="rounded-2xl h-auto py-4 flex-col gap-2">
-          <TrendingUp className="w-6 h-6 text-accent" />
-          <span className="text-xs">Spending Trends</span>
-        </Button>
-        <Button variant="outline" className="rounded-2xl h-auto py-4 flex-col gap-2">
-          <AlertTriangle className="w-6 h-6 text-secondary" />
-          <span className="text-xs">Budget Alerts</span>
-        </Button>
-      </div>
+            <div className="flex gap-2 pt-2 border-t">
+              <Input
+                value={chatMessage}
+                onChange={(e) => setChatMessage(e.target.value)}
+                onKeyPress={(e) => e.key === "Enter" && handleSendMessage()}
+                placeholder="Ask about spending anomalies..."
+                className="rounded-2xl flex-1"
+              />
+              <Button
+                onClick={handleSendMessage}
+                className="rounded-2xl bg-accent hover:bg-accent/90 px-4"
+              >
+                <Send className="w-5 h-5" />
+              </Button>
+            </div>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

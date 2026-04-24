@@ -5,10 +5,10 @@ export function BottomNavigation() {
   const location = useLocation();
 
   const navItems = [
-    { path: "/", icon: Home, label: "Home" },
-    { path: "/budget", icon: PiggyBank, label: "Budget" },
-    { path: "/debt", icon: CreditCard, label: "Debt" },
-    { path: "/advice", icon: MessageSquare, label: "Advice" },
+    { path: "/app", icon: Home, label: "Home" },
+    { path: "/app/budget", icon: PiggyBank, label: "Budget" },
+    { path: "/app/debt", icon: CreditCard, label: "Debt" },
+    { path: "/app/advice", icon: MessageSquare, label: "Advice" },
   ];
 
   return (

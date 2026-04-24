@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useNavigate } from "react-router";
+import { useBudget } from "../context/BudgetContext";
 import { Card } from "../components/ui/card";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
@@ -13,24 +15,26 @@ const steps = [
 ];
 
 export function BudgetCreator() {
+  const navigate = useNavigate();
+  const { saveBudget } = useBudget();
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState({
-    monthlyIncome: "",
-    rent: "",
-    utilities: "",
-    insurance: "",
-    savingsGoal: "",
-    emergencyFund: "",
+    monthlyIncome: "3500",
+    rent: "1200",
+    utilities: "150",
+    insurance: "200",
+    savingsGoal: "500",
+    emergencyFund: "250",
   });
 
   const aiRecommendations = {
-    housing: 1200,
-    utilities: 200,
-    food: 500,
+    housing: parseFloat(formData.rent) || 1200,
+    utilities: parseFloat(formData.utilities) || 200,
+    food: 500, // AI suggests based on standard cost of living
     transport: 350,
     entertainment: 200,
-    savings: 800,
-    emergency: 250,
+    savings: parseFloat(formData.savingsGoal) || 500,
+    emergency: parseFloat(formData.emergencyFund) || 250,
   };
 
   const totalRecommended = Object.values(aiRecommendations).reduce((a, b) => a + b, 0);
@@ -38,6 +42,21 @@ export function BudgetCreator() {
   const handleNext = () => {
     if (currentStep < steps.length) {
       setCurrentStep(currentStep + 1);
+    } else if (currentStep === steps.length) {
+      // Apply budget
+      saveBudget({
+        income: parseFloat(formData.monthlyIncome) || 3500,
+        categories: [
+          { id: "housing", name: "Housing & Rent", amount: aiRecommendations.housing },
+          { id: "utilities", name: "Utilities", amount: aiRecommendations.utilities },
+          { id: "food", name: "Groceries & Food", amount: aiRecommendations.food },
+          { id: "transport", name: "Transportation", amount: aiRecommendations.transport },
+          { id: "entertainment", name: "Entertainment", amount: aiRecommendations.entertainment },
+          { id: "savings", name: "Savings Goals", amount: aiRecommendations.savings },
+          { id: "emergency", name: "Emergency Fund", amount: aiRecommendations.emergency },
+        ]
+      });
+      navigate("/app/budget", { replace: true });
     }
   };
 
@@ -52,7 +71,7 @@ export function BudgetCreator() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-6 space-y-6 pb-24">
       {/* Header */}
       <div className="space-y-1">
         <h1 className="text-3xl text-primary">AI Budget Creator</h1>
@@ -91,7 +110,7 @@ export function BudgetCreator() {
       {/* Step Content */}
       <Card className="p-6 rounded-2xl shadow-md min-h-[400px]">
         {currentStep === 1 && (
-          <div className="space-y-6">
+          <div className="space-y-6 animate-in fade-in slide-in-from-right-4">
             <div className="space-y-2">
               <h3 className="text-primary">Your Monthly Income</h3>
               <p className="text-sm text-muted-foreground">
@@ -115,7 +134,7 @@ export function BudgetCreator() {
         )}
 
         {currentStep === 2 && (
-          <div className="space-y-6">
+          <div className="space-y-6 animate-in fade-in slide-in-from-right-4">
             <div className="space-y-2">
               <h3 className="text-primary">Fixed Monthly Expenses</h3>
               <p className="text-sm text-muted-foreground">
@@ -161,7 +180,7 @@ export function BudgetCreator() {
         )}
 
         {currentStep === 3 && (
-          <div className="space-y-6">
+          <div className="space-y-6 animate-in fade-in slide-in-from-right-4">
             <div className="space-y-2">
               <h3 className="text-primary">Your Financial Goals</h3>
               <p className="text-sm text-muted-foreground">
@@ -196,7 +215,7 @@ export function BudgetCreator() {
         )}
 
         {currentStep === 4 && (
-          <div className="space-y-6">
+          <div className="space-y-6 animate-in fade-in slide-in-from-right-4">
             <div className="flex items-center gap-2">
               <Sparkles className="w-6 h-6 text-accent" />
               <h3 className="text-primary">AI-Recommended Budget</h3>
@@ -223,7 +242,7 @@ export function BudgetCreator() {
 
             <div className="p-4 rounded-2xl bg-accent/10 border border-accent/20">
               <p className="text-sm text-foreground">
-                <span className="text-accent">💡 AI Insight:</span> You're allocating 23% of your
+                <span className="text-accent">💡 AI Insight:</span> You're allocating {Math.round(((aiRecommendations.savings + aiRecommendations.emergency) / parseFloat(formData.monthlyIncome)) * 100)}% of your
                 income to savings - that's excellent! Consider automating transfers to make saving
                 effortless.
               </p>
@@ -247,7 +266,6 @@ export function BudgetCreator() {
         <Button
           onClick={handleNext}
           className="flex-1 rounded-2xl h-12 bg-accent hover:bg-accent/90"
-          disabled={currentStep === steps.length}
         >
           {currentStep === steps.length ? (
             <>

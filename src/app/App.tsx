@@ -1,6 +1,11 @@
 import { RouterProvider } from "react-router";
 import { router } from "./routes";
+import { BudgetProvider } from "./context/BudgetContext";
 
 export default function App() {
-  return <RouterProvider router={router} />;
+  return (
+    <BudgetProvider>
+      <RouterProvider router={router} />
+    </BudgetProvider>
+  );
 }
